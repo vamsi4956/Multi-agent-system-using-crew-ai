@@ -8,7 +8,7 @@ import threading
 import time
 import uuid
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Literal
 
 from crewai import Crew, Process
@@ -60,7 +60,7 @@ EventCallback = Callable[[str, dict[str, Any]], None]
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _extract_keywords(prompt: str, max_words: int = 8) -> list[str]:

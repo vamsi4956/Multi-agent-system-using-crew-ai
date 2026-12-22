@@ -15,10 +15,10 @@ jobs:
         working-directory: backend
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.11"
           cache: pip
@@ -34,8 +34,8 @@ jobs:
 
       - name: Run platform unit & integration tests
         env:
-          OPENAI_API_KEY: ""
-          ANTHROPIC_API_KEY: ""
+          GEMINI_API_KEY: ""
+          GROQ_API_KEY: ""
           SANDBOX_ENABLED: "false"
         run: pytest --cov=app --cov=agents --cov=api --cov=crew --cov=graph --cov=rag --cov=sandbox
 
@@ -56,10 +56,10 @@ jobs:
         working-directory: frontend
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Node.js 20
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: "20"
 
@@ -75,7 +75,7 @@ jobs:
     needs: [backend-tests, frontend-build]
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Build backend image
         run: docker build -t mas-kg-backend:ci -f backend/Dockerfile backend

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import tempfile
 from collections.abc import Sequence
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -84,7 +84,7 @@ class RunEvaluationRecord(BaseModel):
 class EvaluationSummary(BaseModel):
     """Aggregate evaluation metrics across one or more pipeline runs."""
 
-    generated_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    generated_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
     mode: str = "stored"
     total_runs: int = 0
     completed_runs: int = 0
