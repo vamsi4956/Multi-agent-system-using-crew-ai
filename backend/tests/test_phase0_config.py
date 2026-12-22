@@ -72,7 +72,12 @@ def test_json_log_formatter_includes_context() -> None:
 
 def test_health_and_root_endpoints() -> None:
     """FastAPI root and /health endpoints respond with HTTP 200."""
-    client = TestClient(create_app())
+
+    class _FakeService:
+        def health_check(self) -> dict[str, str]:
+            return {"status": "ok"}
+
+    client = TestClient(create_app(kg_service=_FakeService(), rag_service=_FakeService()))
 
     root_resp = client.get("/")
     assert root_resp.status_code == 200
