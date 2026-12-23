@@ -48,6 +48,8 @@ services:
         value: all-MiniLM-L6-v2
       - key: SANDBOX_ENABLED
         value: "false"
+      - key: SANDBOX_ALLOW_SKIP
+        value: "true"
       - key: LLM_PROVIDER
         value: gemini
       - key: LLM_MODEL

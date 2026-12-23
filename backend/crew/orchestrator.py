@@ -430,6 +430,7 @@ class SoftwareEngineeringOrchestrator:
         )
 
         keywords = _extract_keywords(user_prompt)
+        sandbox_skipped = False
 
         try:
             self._wait_if_paused(result)
@@ -627,6 +628,53 @@ class SoftwareEngineeringOrchestrator:
                 )  # type: ignore[assignment]
                 self.artifact_store.save_workspace_files(resolved_run_id, qa_out.test_files)
                 self._wait_if_paused(result)
+
+                # On hosts without Docker (e.g. Render), allow skipping sandbox execution safely
+                # without running untrusted generated code on the host or claiming tests passed.
+                if not self.settings.sandbox_enabled and self.settings.sandbox_allow_skip:
+                    sandbox_skipped = True
+                    report = QAReport(
+                        passed=False,
+                        total_tests=len(qa_out.test_cases),
+                        passed_count=0,
+                        failed_count=0,
+                        coverage_pct=0.0,
+                        logs=(
+                            "Docker sandbox is disabled on this host "
+                            "(SANDBOX_ENABLED=false, SANDBOX_ALLOW_SKIP=true). "
+                            "Generated tests were saved but NOT executed."
+                        ),
+                        failures=[],
+                    )
+                    qa_out.report = report
+                    result.qa = qa_out
+                    self.artifact_store.save_json(
+                        resolved_run_id, f"04_qa_iter{iteration}.json", qa_out.model_dump()
+                    )
+                    self._commit_graph_items(
+                        resolved_run_id,
+                        list(dev_out.graph_nodes),
+                        list(dev_out.graph_edges),
+                        result.graph_commits,
+                    )
+                    for src_file in [*dev_out.files, *qa_out.test_files]:
+                        self._index_rag_artifact(
+                            resolved_run_id, "code", src_file.path, src_file.content
+                        )
+                    self._emit(
+                        resolved_run_id,
+                        "sandbox_skipped",
+                        {
+                            "agent": "qa",
+                            "iteration": iteration,
+                            "message": (
+                                "Sandbox disabled on this host — skipped pytest execution "
+                                "and continuing to DevOps & Docs."
+                            ),
+                        },
+                    )
+                    break
+
                 self._emit(
                     resolved_run_id,
                     "sandbox_started",
@@ -734,7 +782,7 @@ class SoftwareEngineeringOrchestrator:
 
             if result.status == "error":
                 pass
-            elif result.passed and dev_out is not None and qa_out is not None:
+            elif (result.passed or sandbox_skipped) and dev_out is not None and qa_out is not None:
                 devops_out: DevOpsDocsOutput = self._execute_step(
                     result,
                     "devops_docs",
@@ -817,6 +865,7 @@ class SoftwareEngineeringOrchestrator:
                 "traceability_coverage_pct": self._safe_traceability_coverage(resolved_run_id),
                 "duration_seconds": result.duration_seconds,
                 "generated_file_count": len(result.generated_files),
+                "sandbox_skipped": sandbox_skipped,
             }
             self._persist_state(result)
             self._emit(

@@ -450,3 +450,31 @@ def test_crewai_task_builders_bind_pydantic_outputs() -> None:
         QAOutput,
         DevOpsDocsOutput,
     ]
+
+
+def test_orchestrator_skips_sandbox_safely_when_allowed(tmp_path: Path) -> None:
+    seen_feedback: list[QAReport | None] = []
+    kg = _RecordingKG()
+    rag = _RecordingRAG()
+    events: list[str] = []
+    orchestrator = SoftwareEngineeringOrchestrator(
+        settings=Settings(
+            runs_dir=str(tmp_path),
+            sandbox_enabled=False,
+            sandbox_allow_skip=True,
+        ),
+        kg=kg,
+        rag=rag,
+        artifact_store=RunArtifactStore(tmp_path),
+        step_runner=_make_step_runner(seen_feedback),
+        on_event=lambda event, _data: events.append(event),
+    )
+
+    res = orchestrator.run("Build todo service", run_id="run-skip-sandbox", max_retries=3)
+    assert res.status == "completed"
+    assert res.passed is False
+    assert res.metrics["sandbox_skipped"] is True
+    assert res.devops_docs is not None
+    assert "sandbox_skipped" in events
+    # Never emits fake VERIFIES edges when tests were not executed.
+    assert [e for e in kg.edges if e[2] == RelationshipType.VERIFIES] == []

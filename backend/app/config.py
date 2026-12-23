@@ -83,6 +83,7 @@ class Settings(BaseSettings):
 
     # --- Docker Sandbox ---
     sandbox_enabled: bool = True
+    sandbox_allow_skip: bool = False
     sandbox_docker_image: str = "python:3.11-slim"
     sandbox_timeout_seconds: int = Field(default=60, ge=5, le=600)
     sandbox_memory_limit: str = "512m"
@@ -173,6 +174,7 @@ class Settings(BaseSettings):
             "workflow": {
                 "max_qa_retries": self.max_qa_retries,
                 "sandbox_enabled": self.sandbox_enabled,
+                "sandbox_allow_skip": self.sandbox_allow_skip,
                 "sandbox_image": self.sandbox_docker_image,
             },
         }
