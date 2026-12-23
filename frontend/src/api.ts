@@ -11,7 +11,8 @@ import type {
   WorkspaceFile,
 } from "./types";
 
-const API_BASE = "/api/v1";
+const API_ORIGIN = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+const API_BASE = `${API_ORIGIN}/api/v1`;
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
@@ -31,7 +32,7 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export const fetchHealth = () => requestJson<HealthResponse>("/health");
+export const fetchHealth = () => requestJson<HealthResponse>(`${API_ORIGIN}/health`);
 export const fetchAgents = () => requestJson<AgentMeta[]>(`${API_BASE}/agents`);
 export const listRuns = () => requestJson<RunSummary[]>(`${API_BASE}/runs`);
 export const getRun = (runId: string) => requestJson<RunDetail>(`${API_BASE}/runs/${encodeURIComponent(runId)}`);
