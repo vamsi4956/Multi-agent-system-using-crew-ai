@@ -15,9 +15,13 @@ const API_ORIGIN = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 const API_BASE = `${API_ORIGIN}/api/v1`;
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const headers: Record<string, string> = {
+    ...(init?.body !== undefined ? { "Content-Type": "application/json" } : {}),
+    ...(init?.headers as Record<string, string> | undefined),
+  };
   const res = await fetch(url, {
-    headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
     ...init,
+    headers,
   });
   if (!res.ok) {
     let detail = res.statusText;
